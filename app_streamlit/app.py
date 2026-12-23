@@ -4,6 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import joblib
 import os
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
 # Configuración de la página
 st.set_page_config(
