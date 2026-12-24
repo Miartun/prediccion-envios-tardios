@@ -1,10 +1,11 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
 import joblib
-import os
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
+from pathlib import Path
+
+# Carpeta donde está este archivo: los .joblib se buscan aquí,
+# sin importar desde qué carpeta se ejecute la app.
+BASE = Path(__file__).parent
 
 # Configuración de la página
 st.set_page_config(
@@ -19,135 +20,155 @@ st.markdown("""
 Esta aplicación interactiva de Inteligencia Artificial permite estimar en tiempo real el riesgo de que un pedido sufra retrasos en su entrega (`Late_delivery_risk`), basándose en el análisis de datos de ERP e históricos de tráfico web.
 """)
 
-# Función para cargar los recursos
+
+# Carga de recursos. Si falla, lanza el error en vez de devolver None,
+# así Streamlit no guarda el fallo en caché.
 @st.cache_resource
 def cargar_recursos():
-    try:
-        preprocess = joblib.load("preprocess.joblib")
-        modelos = {
-            "Random Forest (Mejor Modelo)": joblib.load("modelo_random_forest.joblib"),
-            "Red Neuronal MLP": joblib.load("modelo_mlp.joblib"),
-            "Regresión Logística": joblib.load("modelo_log_reg.joblib")
-        }
-        return preprocess, modelos
-    except Exception as e:
-        st.error(f"Error al cargar los modelos o el preprocesador. Asegúrate de tener los archivos .joblib en el mismo directorio. Detalle: {e}")
-        return None, None
-
-preprocess, modelos = cargar_recursos()
-
-if preprocess is not None and modelos is not None:
-    # Barra lateral
-    st.sidebar.header("⚙️ Configuración del Modelo")
-    modelo_seleccionado = st.sidebar.selectbox(
-        "Selecciona el algoritmo de predicción:",
-        list(modelos.keys())
-    )
-
-    model = modelos[modelo_seleccionado]
-
-    st.subheader("📥 Entrada de Datos del Envío y Producto")
-    st.markdown("Completa los siguientes campos para evaluar el riesgo del despacho:")
-
-    # Crear dos columnas para el formulario
-    col1, col2 = st.columns(2)
-
-    with col1:
-        st.markdown("### Variables Numéricas")
-        days_scheduled = st.number_input("Días programados de envío (Scheduled Days)", min_value=0, max_value=10, value=4)
-        product_price = st.number_input("Precio del Producto ($)", min_value=0.0, max_value=5000.0, value=100.0)
-        order_item_qty = st.number_input("Cantidad de Ítems del Pedido", min_value=1, max_value=20, value=1)
-
-        # Logs/Tráfico Web del producto
-        st.markdown("**Métricas de Tráfico Web (Producto)**")
-        log_avg_hour = st.slider("Promedio de hora de visitas (0-23 hrs)", min_value=0.0, max_value=23.0, value=14.0)
-
-    with col2:
-        st.markdown("### Variables Categóricas")
-        shipping_mode = st.selectbox("Método de Envío (Shipping Mode)",
-                                     ['Standard Class', 'First Class', 'Second Class', 'Same Day'])
-        customer_segment = st.selectbox("Segmento de Cliente",
-                                       ['Consumer', 'Corporate', 'Home Office'])
-        market = st.selectbox("Mercado de Destino",
-                              ['LATAM', 'Europe', 'Pacific Asia', 'USCA', 'Africa'])
-        type_payment = st.selectbox("Método de Pago",
-                                    ['DEBIT', 'TRANSFER', 'PAYMENT', 'CASH'])
-        category_name = st.text_input("Categoría del Producto", value="Sporting Goods")
-        customer_state = st.text_input("Estado del Cliente (Acrónimo)", value="PR")
-        order_region = st.text_input("Región del Pedido", value="Southeast Asia")
-
-        # Algunos IDs fijos por defecto que requiere la estructura del pipeline
-        category_id = st.number_input("ID de Categoría", value=73)
-        customer_id = st.number_input("ID del Cliente", value=1234)
-        department_id = st.number_input("ID del Departamento", value=2)
-        order_id = st.number_input("ID de la Orden", value=9999)
-        product_card_id = st.number_input("ID de la Tarjeta de Producto", value=1360)
-
-    # Crear el DataFrame de entrada con valores por defecto para variables no solicitadas de manera interactiva
-    input_data = {
-        'Days for shipment (scheduled)': days_scheduled,
-        'Benefit per order': 20.0, # Añadida para evitar error en pipeline
-        'Sales per customer': product_price * order_item_qty, # Añadida para evitar error en pipeline
-        'Category Id': category_id,
-        'Customer Id': customer_id,
-        'Customer Zipcode': 999.0, # Valor genérico
-        'Department Id': department_id,
-        'Latitude': 18.0,
-        'Longitude': -66.0,
-        'Order Customer Id': customer_id,
-        'Order Id': order_id,
-        'Order Item Cardprod Id': product_card_id,
-        'Order Item Discount': 0.0,
-        'Order Item Discount Rate': 0.0,
-        'Order Item Id': 10000,
-        'Order Item Product Price': product_price,
-        'Order Item Profit Ratio': 0.1,
-        'Order Item Quantity': order_item_qty,
-        'Sales': product_price * order_item_qty, # Estimado como precio * cantidad
-        'Order Item Total': product_price * order_item_qty,
-        'Order Profit Per Order': 20.0, # Valor predeterminado de beneficio
-        'Product Card Id': product_card_id,
-        'Product Category Id': category_id,
-        'Product Price': product_price,
-        'Product Status': 0,
-        'log_access_count': 10.0, # Valor por defecto del tráfico web
-        'log_unique_ips': 5.0,
-        'log_avg_hour': log_avg_hour,
-        'log_night_ratio': 0.1,
-        'Type': type_payment,
-        'Category Name': category_name,
-        'Customer Country': 'Puerto Rico',
-        'Customer Segment': customer_segment,
-        'Customer State': customer_state,
-        'Department Name': 'Fitness',
-        'Market': market,
-        'Order Region': order_region,
-        'Shipping Mode': shipping_mode
+    preprocess = joblib.load(BASE / "preprocess.joblib")
+    modelos = {
+        "Random Forest (Mejor Modelo)": joblib.load(BASE / "modelo_random_forest.joblib"),
+        "Red Neuronal MLP": joblib.load(BASE / "modelo_mlp.joblib"),
+        "Regresión Logística": joblib.load(BASE / "modelo_log_reg.joblib"),
     }
+    return preprocess, modelos
 
-    # Ajustamos las columnas esperadas por el preprocesador
-    df_input = pd.DataFrame([input_data])
 
-    # Línea divisoria y botón de cálculo
-    st.markdown("---")
-    if st.button("🎯 Realizar Diagnóstico de Envío", type="primary"):
-        try:
-            # Aplicar preprocesamiento
-            features_processed = preprocess.transform(df_input)
+try:
+    preprocess, modelos = cargar_recursos()
+except Exception as e:
+    st.error(f"Error al cargar los modelos o el preprocesador. Detalle: {e}")
+    st.stop()
 
-            # Ejecutar modelo
-            prediction = model.predict(features_processed)[0]
-            probabilidad = model.predict_proba(features_processed)[0][1]
 
-            # Mostrar resultados de manera visual
-            st.subheader("📊 Resultado de la Predicción:")
-            if prediction == 1:
-                st.error(f"🚨 **ALTO RIESGO DE RETRASO** (Probabilidad: {probabilidad:.2%})")
-                st.write("El envío presenta una alta probabilidad de no cumplir con los tiempos establecidos. Se sugiere revisar la prioridad y el método de despacho.")
-            else:
-                st.success(f"✅ **ENVÍO SEGURO / A TIEMPO** (Probabilidad de retraso: {probabilidad:.2%})")
-                st.write("Las condiciones de la orden indican un despacho óptimo con bajo riesgo de demoras.")
-        except Exception as err:
-            st.error(f"Ocurrió un error al procesar las variables o realizar la predicción: {err}")
-else:
-    st.info("Por favor, asegúrate de compilar y entrenar tus modelos en Colab antes de arrancar esta aplicación.")
+def opciones(columna):
+    """Devuelve las categorías que el modelo aprendió para una columna."""
+    for nombre, transformador, columnas in preprocess.transformers_:
+        if nombre == "cat":
+            ohe = transformador.named_steps["ohe"]
+            idx = list(columnas).index(columna)
+            return sorted(str(c) for c in ohe.categories_[idx])
+    return []
+
+
+def selector(etiqueta, columna, por_defecto):
+    """Lista desplegable con las categorías válidas del modelo."""
+    valores = opciones(columna)
+    indice = valores.index(por_defecto) if por_defecto in valores else 0
+    return st.selectbox(etiqueta, valores, index=indice)
+
+
+# Barra lateral
+st.sidebar.header("⚙️ Configuración del Modelo")
+modelo_seleccionado = st.sidebar.selectbox(
+    "Selecciona el algoritmo de predicción:",
+    list(modelos.keys())
+)
+model = modelos[modelo_seleccionado]
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("""
+**Desempeño en prueba (ROC-AUC)**
+- Random Forest: **0,7773**
+- Red Neuronal MLP: 0,7452
+- Regresión Logística: 0,7425
+""")
+
+st.subheader("📥 Entrada de Datos del Envío y Producto")
+st.markdown("Completa los siguientes campos para evaluar el riesgo del despacho:")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.markdown("### 🚛 Envío y pedido")
+    days_scheduled = st.number_input("Días programados de envío", min_value=0, max_value=10, value=4)
+    shipping_mode = selector("Método de envío", "Shipping Mode", "Standard Class")
+    product_price = st.number_input("Precio del producto ($)", min_value=0.0, max_value=5000.0, value=100.0)
+    order_item_qty = st.number_input("Cantidad de ítems del pedido", min_value=1, max_value=20, value=1)
+    type_payment = selector("Método de pago", "Type", "DEBIT")
+
+    st.markdown("**🌐 Tráfico web del producto**")
+    log_avg_hour = st.slider("Hora promedio de visitas (0-23 h)", min_value=0.0, max_value=23.0, value=14.0)
+
+with col2:
+    st.markdown("### 👤 Cliente y destino")
+    customer_segment = selector("Segmento del cliente", "Customer Segment", "Consumer")
+    customer_country = selector("País del cliente", "Customer Country", "Puerto Rico")
+    customer_state = selector("Estado del cliente", "Customer State", "PR")
+    market = selector("Mercado de destino", "Market", "LATAM")
+    order_region = selector("Región del pedido", "Order Region", "South America")
+    category_name = selector("Categoría del producto", "Category Name", "Sporting Goods")
+    department_name = selector("Departamento", "Department Name", "Fitness")
+
+# Identificadores: el modelo los necesita, pero no son relevantes para el usuario
+with st.expander("🔧 Opciones avanzadas (identificadores internos)"):
+    c1, c2, c3 = st.columns(3)
+    category_id = c1.number_input("ID de categoría", value=73)
+    department_id = c1.number_input("ID de departamento", value=2)
+    customer_id = c2.number_input("ID del cliente", value=1234)
+    order_id = c2.number_input("ID de la orden", value=9999)
+    product_card_id = c3.number_input("ID de producto", value=1360)
+
+venta = product_price * order_item_qty
+
+# DataFrame de entrada con las 38 columnas que espera el preprocesador
+input_data = {
+    'Days for shipment (scheduled)': days_scheduled,
+    'Benefit per order': 20.0,
+    'Sales per customer': venta,
+    'Category Id': category_id,
+    'Customer Id': customer_id,
+    'Customer Zipcode': 999.0,
+    'Department Id': department_id,
+    'Latitude': 18.0,
+    'Longitude': -66.0,
+    'Order Customer Id': customer_id,
+    'Order Id': order_id,
+    'Order Item Cardprod Id': product_card_id,
+    'Order Item Discount': 0.0,
+    'Order Item Discount Rate': 0.0,
+    'Order Item Id': 10000,
+    'Order Item Product Price': product_price,
+    'Order Item Profit Ratio': 0.1,
+    'Order Item Quantity': order_item_qty,
+    'Sales': venta,
+    'Order Item Total': venta,
+    'Order Profit Per Order': 20.0,
+    'Product Card Id': product_card_id,
+    'Product Category Id': category_id,
+    'Product Price': product_price,
+    'Product Status': 0,
+    'log_access_count': 10.0,
+    'log_unique_ips': 5.0,
+    'log_avg_hour': log_avg_hour,
+    'log_night_ratio': 0.1,
+    'Type': type_payment,
+    'Category Name': category_name,
+    'Customer Country': customer_country,
+    'Customer Segment': customer_segment,
+    'Customer State': customer_state,
+    'Department Name': department_name,
+    'Market': market,
+    'Order Region': order_region,
+    'Shipping Mode': shipping_mode,
+}
+df_input = pd.DataFrame([input_data])
+
+st.markdown("---")
+if st.button("🎯 Realizar Diagnóstico de Envío", type="primary"):
+    try:
+        features_processed = preprocess.transform(df_input)
+        prediction = model.predict(features_processed)[0]
+        probabilidad = model.predict_proba(features_processed)[0][1]
+
+        st.subheader("📊 Resultado de la Predicción:")
+        st.progress(float(probabilidad), text=f"Probabilidad de retraso: {probabilidad:.2%}")
+        if prediction == 1:
+            st.error(f"🚨 **ALTO RIESGO DE RETRASO** (Probabilidad: {probabilidad:.2%})")
+            st.write("El envío presenta una alta probabilidad de no cumplir con los tiempos establecidos. Se sugiere revisar la prioridad y el método de despacho.")
+        else:
+            st.success(f"✅ **ENVÍO SEGURO / A TIEMPO** (Probabilidad de retraso: {probabilidad:.2%})")
+            st.write("Las condiciones de la orden indican un despacho óptimo con bajo riesgo de demoras.")
+        st.caption(f"Modelo utilizado: {modelo_seleccionado}")
+    except Exception as err:
+        st.error(f"Ocurrió un error al procesar las variables o realizar la predicción: {err}")
