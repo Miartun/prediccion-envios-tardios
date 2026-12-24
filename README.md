@@ -12,7 +12,7 @@ Especialización en Inteligencia Artificial
 ![Pandas](https://img.shields.io/badge/Pandas-Data-150458?logo=pandas&logoColor=white)
 ![Estado](https://img.shields.io/badge/Estado-Desplegado-2ea44f)
 
-[🌐 **Ver la app en vivo**](https://TU-APP.streamlit.app) · [📓 **Ver el notebook**](ACA1_Aprendizaje_Automatico.ipynb)
+[🌐 **Ver la app en vivo**](https://prediccion-envios-tardios-facqre8rzrfbcze2mnkkke.streamlit.app/) · [📓 **Ver el notebook**](ACA1_Aprendizaje_Automatico.ipynb)
 
 </div>
 
