@@ -193,7 +193,7 @@ Abre la app publicada: **https://TU-APP.streamlit.app**
 git clone https://github.com/miartun/prediccion-envios-tardios.git
 cd prediccion-envios-tardios
 pip install -r requirements.txt
-streamlit run app.py
+streamlit run app_streamlit/app.py
 ```
 
 > Usa **Python 3.13** para que los modelos `.joblib` carguen sin problemas con `scikit-learn==1.6.1`.
@@ -202,15 +202,16 @@ streamlit run app.py
 
 ```
 prediccion-envios-tardios/
-├── app.py                              # Aplicación Streamlit
-├── requirements.txt                    # Dependencias
-├── preprocess.joblib                   # Preprocesador (ColumnTransformer)
-├── modelo_random_forest.joblib         # Mejor modelo
-├── modelo_mlp.joblib                   # Red neuronal
-├── modelo_log_reg.joblib               # Regresión logística
-├── ACA1_Aprendizaje_Automatico.ipynb   # Notebook de análisis y entrenamiento
-├── capturas/                           # Imágenes de la app
-└── README.md
+├── app_streamlit/
+    ├── app.py                              # Aplicación Streamlit
+    ├── requirements.txt                    # Dependencias
+    ├── preprocess.joblib                   # Preprocesador (ColumnTransformer)
+    ├── modelo_random_forest.joblib         # Mejor modelo
+    ├── modelo_mlp.joblib                   # Red neuronal
+    ├── modelo_log_reg.joblib               # Regresión logística
+    ├── ACA1_Aprendizaje_Automatico.ipynb   # Notebook de análisis y entrenamiento
+    ├── capturas/                           # Imágenes de la app
+    └── README.md
 ```
 
 ---
