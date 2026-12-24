@@ -185,14 +185,14 @@ La app permite elegir el modelo y obtener un diagnóstico en tiempo real.
 ## ⚙️ Cómo ejecutarlo
 
 ### Opción 1: en línea
-Abre la app publicada: **https://TU-APP.streamlit.app**
+Abre la app publicada: **https://prediccion-envios-tardios-facqre8rzrfbcze2mnkkke.streamlit.app/**
 
 ### Opción 2: en tu computador
 
 ```bash
-git clone https://github.com/miartun/prediccion-envios-tardios.git
+git clone https://github.com/Miartun/prediccion-envios-tardios.git
 cd prediccion-envios-tardios
-pip install -r requirements.txt
+pip install -r app_streamlit/requirements.txt
 streamlit run app_streamlit/app.py
 ```
 
@@ -203,15 +203,15 @@ streamlit run app_streamlit/app.py
 ```
 prediccion-envios-tardios/
 ├── app_streamlit/
-    ├── app.py                              # Aplicación Streamlit
-    ├── requirements.txt                    # Dependencias
-    ├── preprocess.joblib                   # Preprocesador (ColumnTransformer)
-    ├── modelo_random_forest.joblib         # Mejor modelo
-    ├── modelo_mlp.joblib                   # Red neuronal
-    ├── modelo_log_reg.joblib               # Regresión logística
-    ├── ACA1_Aprendizaje_Automatico.ipynb   # Notebook de análisis y entrenamiento
-    ├── capturas/                           # Imágenes de la app
-    └── README.md
+│   ├── app.py                          # Aplicación Streamlit
+│   ├── requirements.txt                # Dependencias
+│   ├── preprocess.joblib               # Preprocesador (ColumnTransformer)
+│   ├── modelo_random_forest.joblib     # Mejor modelo
+│   ├── modelo_mlp.joblib               # Red neuronal
+│   └── modelo_log_reg.joblib           # Regresión logística
+├── ACA1_Aprendizaje_Automatico.ipynb   # Notebook de análisis y entrenamiento
+├── capturas/                           # Imágenes de la app
+└── README.md
 ```
 
 ---
@@ -235,8 +235,8 @@ prediccion-envios-tardios/
 
 | Recurso | Enlace |
 |---|---|
-| 🌐 Aplicación web | https://TU-APP.streamlit.app |
-| 💻 Repositorio | https://github.com/miartun/prediccion-envios-tardios |
+| 🌐 Aplicación web | https://prediccion-envios-tardios-facqre8rzrfbcze2mnkkke.streamlit.app/ |
+| 💻 Repositorio | https://github.com/Miartun/prediccion-envios-tardios |
 | 📓 Notebook | [ACA1_Aprendizaje_Automatico.ipynb](ACA1_Aprendizaje_Automatico.ipynb) |
 | 📦 Dataset | [DataCo Smart Supply Chain (Kaggle)](https://www.kaggle.com/datasets/shashwatwork/dataco-smart-supply-chain-for-big-data-analysis) |
 
